@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGE'27 — 300L Timetable</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#240334">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AGE Timetable">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a12;
+    --surface:#14121f;
+    --surface2:#1c1830;
+    --grid-line: rgba(255,255,255,0.05);
+    --magenta:#ff00b0;
+    --purple:#3d0a5c;
+    --cyan:#00e5cf;
+    --amber:#ffb020;
+    --text:#f1edf7;
+    --text-dim:#8d84a3;
+    --text-dim2:#5f5775;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color:var(--text);
+    font-family:'Space Grotesk', sans-serif;
+    min-height:100vh;
+    padding:18px 16px 48px;
+  }
+  .wrap{max-width:480px; margin:0 auto;}
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.14em;
+    color:var(--magenta);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Michroma', sans-serif;
+    font-size:19px;
+    line-height:1.4;
+    margin-top:6px;
+    margin-bottom:16px;
+    letter-spacing:0.01em;
+  }
+
+  .status{
+    background:linear-gradient(135deg, var(--purple), var(--surface));
+    border:1px solid rgba(255,0,176,0.25);
+    border-radius:12px;
+    padding:14px 16px;
+    margin-bottom:16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+  }
+  .clock{
+    font-family:'JetBrains Mono', monospace;
+    font-size:22px;
+  }
+  .clock .date{
+    display:block;
+    font-size:11px;
+    color:var(--text-dim);
+    margin-top:3px;
+    font-family:'Space Grotesk', sans-serif;
+  }
+  .next-chip{ text-align:right; }
+  .next-chip .label{
+    font-size:10px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+  }
+  .next-chip .name{
+    font-family:'Michroma', sans-serif;
+    font-size:13px;
+    color:var(--cyan);
+    margin-top:3px;
+  }
+  .next-chip .countdown{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--magenta);
+    margin-top:3px;
+  }
+
+  .tabs{
+    display:flex;
+    gap:6px;
+    margin-bottom:16px;
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding:10px 0;
+    border-radius:8px;
+    background:var(--surface);
+    border:1px solid transparent;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.04em;
+    color:var(--text-dim);
+    cursor:pointer;
+  }
+  .tab.active{
+    background:var(--surface2);
+    border-color:var(--magenta);
+    color:var(--text);
+  }
+  .tab.today::after{
+    content:'';
+    display:block;
+    width:5px; height:5px;
+    border-radius:50%;
+    background:var(--cyan);
+    margin:5px auto 0;
+  }
+
+  .day-caption{
+    font-size:12px;
+    color:var(--text-dim);
+    margin-bottom:16px;
+    font-style:italic;
+  }
+
+  .timeline{ position:relative; display:flex; }
+  .ruler{ width:36px; flex-shrink:0; position:relative; }
+  .ruler .hour{
+    position:absolute; left:0;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--text-dim2);
+    transform:translateY(-50%);
+  }
+  .track{
+    flex:1;
+    position:relative;
+    border-left:1px solid rgba(255,255,255,0.08);
+    margin-left:8px;
+  }
+  .hourline{
+    position:absolute; left:0; right:0; height:1px;
+    background:rgba(255,255,255,0.06);
+  }
+
+  .block{
+    position:absolute;
+    left:8px; right:0;
+    border-radius:8px;
+    padding:8px 10px;
+    overflow:hidden;
+  }
+  .block.LEC{ background:rgba(255,0,176,0.12); border-left:3px solid var(--magenta); }
+  .block.PRAC{ background:rgba(0,229,207,0.10); border-left:3px solid var(--cyan); }
+  .block.PROJ{ background:rgba(255,176,32,0.10); border-left:3px solid var(--amber); }
+  .block.current{ box-shadow:0 0 0 1px rgba(255,255,255,0.3) inset; }
+
+  .block .top-row{ display:flex; justify-content:space-between; align-items:baseline; gap:6px; }
+  .block .code{ font-family:'Michroma', sans-serif; font-size:12px; }
+  .block .tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9px; letter-spacing:0.08em;
+    padding:1px 5px; border-radius:4px; flex-shrink:0;
+  }
+  .block.LEC .tag{ color:var(--magenta); background:rgba(255,0,176,0.15); }
+  .block.PRAC .tag{ color:var(--cyan); background:rgba(0,229,207,0.15); }
+  .block.PROJ .tag{ color:var(--amber); background:rgba(255,176,32,0.15); }
+
+  .block .title{ font-size:11px; color:var(--text-dim); margin-top:2px; line-height:1.3; }
+  .block .meta{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-dim2); margin-top:4px; }
+
+  .now-line{ position:absolute; left:0; right:0; height:0; border-top:1.5px dashed var(--magenta); z-index:5; }
+  .now-line::before{
+    content:'NOW';
+    position:absolute; left:0; top:-7px;
+    background:var(--magenta); color:#0a0a12;
+    font-family:'JetBrains Mono', monospace;
+    font-size:9px; font-weight:700;
+    padding:1px 4px; border-radius:3px;
+  }
+
+  footer{
+    text-align:center;
+    margin-top:26px;
+    font-size:10px;
+    color:var(--text-dim2);
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing:0.05em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">AGE'27 · DEPT. OF AGRIC &amp; ENVIRONMENTAL ENGINEERING</div>
+  <h1>300L — Second Semester Timetable</h1>
+
+  <div class="status">
+    <div class="clock" id="clock">--:-- <span class="date" id="dateLabel">loading…</span></div>
+    <div class="next-chip" id="nextChip">
+      <div class="label">—</div>
+      <div class="name">—</div>
+      <div class="countdown">—</div>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="day-caption" id="dayCaption"></div>
+  <div class="timeline">
+    <div class="ruler" id="ruler"></div>
+    <div class="track" id="track"></div>
+  </div>
+
+  <footer>LIVE · REFRESHES EVERY 30S · TAP A DAY ABOVE</footer>
+</div>
+
+<script>
+const courseTitles = {
+  'AGE 304':'Theory of Farm Structures',
+  'AGE 312':'Basic Environmental Hydraulics',
+  'AGE 314':'Basic Environmental Hydrology',
+  'AGE 328':'Machine Drawing & Design',
+  'AGE 336':'Environmental Soil Physics',
+  'MTS 316':'Engineering Mathematics II',
+  'MNE 312':'Technical Report Writing',
+  'CSP 202':'Basic Soil Science',
+  'EMT 302':'Practical Skills in Entrepreneurship',
+};
+
+const schedule = {
+  Monday: [
+    {code:'AGE 328', type:'LEC',  start:'08:00', end:'10:00', venue:'LR 3'},
+    {code:'AGE 312', type:'PRAC', start:'10:00', end:'12:00', venue:'Hydraulic Lab (SEET Workshop)'},
+    {code:'CSP 202', type:'LEC',  start:'12:00', end:'14:00', venue:'LT 1'},
+    {code:'AGE 336', type:'LEC',  start:'14:00', end:'16:00', venue:'LR 1'},
+    {code:'MNE 312', type:'LEC',  start:'16:00', end:'18:00', venue:'ETF LT'},
+  ],
+  Tuesday: [
+    {code:'AGE 312', type:'LEC',  start:'08:00', end:'10:00', venue:'LR 2'},
+    {code:'AGE 336', type:'PRAC', start:'10:00', end:'12:00', venue:'AGE Lab Southgate / OBA NLA'},
+    {code:'AGE 304', type:'LEC',  start:'12:00', end:'14:00', venue:'LR 3'},
+    {code:'AGE 314', type:'LEC',  start:'14:00', end:'16:00', venue:'LR 4'},
+  ],
+  Wednesday: [
+    {code:'AGE 312', type:'PRAC', start:'08:00', end:'10:00', venue:'SEET Workshop'},
+    {code:'CSP 202', type:'PRAC', start:'10:00', end:'12:00', venue:'CSP Lab Southgate'},
+    {code:'AGE 328', type:'PROJ', start:'12:00', end:'14:00', venue:'LR 1'},
+    {code:'MTS 316', type:'LEC',  start:'14:00', end:'16:00', venue:'Old 1K Cap'},
+  ],
+  Thursday: [
+    {code:'AGE 314', type:'LEC',  start:'14:00', end:'16:00', venue:'LR 4'},
+  ],
+  Friday: [
+    {code:'EMT 302', type:'LEC',  start:'15:00', end:'17:00', venue:'Venue TBC'},
+  ],
+  Saturday: [
+    {code:'EMT 302', type:'PRAC', start:'09:00', end:'13:00', venue:'Venue TBC'},
+  ],
+};
+
+const captions = {
+  Monday: "Longest day — five back-to-back blocks, 8am to 6pm.",
+  Tuesday: "Four blocks, done by 4pm.",
+  Wednesday: "Two practicals back to back in the morning, then theory.",
+  Thursday: "Just AGE 314 — rest of the day is yours.",
+  Friday: "Light day — EMT 302 in the evening.",
+  Saturday: "Morning-only — EMT 302 practical, then you're free.",
+};
+
+const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAY_START = 8 * 60;
+const DAY_END   = 18 * 60;
+
+function toMinutes(hhmm){ const [h,m] = hhmm.split(':').map(Number); return h*60+m; }
+function getDayIdxMon0(date){ const jsDay = date.getDay(); return jsDay===0 ? null : jsDay-1; }
+
+let selectedDay = (() => {
+  const idx = getDayIdxMon0(new Date());
+  return idx===null ? 'Monday' : days[idx];
+})();
+
+function buildTabs(){
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = '';
+  const todayIdx = getDayIdxMon0(new Date());
+  const todayName = todayIdx===null ? null : days[todayIdx];
+  days.forEach(d=>{
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (d===selectedDay ? ' active' : '') + (d===todayName ? ' today' : '');
+    tab.textContent = d.slice(0,3).toUpperCase();
+    tab.onclick = ()=>{ selectedDay = d; render(); };
+    tabsEl.appendChild(tab);
+  });
+}
+
+function buildRuler(){
+  const ruler = document.getElementById('ruler');
+  ruler.innerHTML = '';
+  ruler.style.height = (DAY_END-DAY_START) + 'px';
+  for(let h=8; h<=18; h++){
+    const tick = document.createElement('div');
+    tick.className = 'hour';
+    tick.style.top = (h*60-DAY_START) + 'px';
+    tick.textContent = (h<10?'0'+h:h) + ':00';
+    ruler.appendChild(tick);
+  }
+}
+
+function buildTrack(){
+  const track = document.getElementById('track');
+  track.innerHTML = '';
+  track.style.height = (DAY_END-DAY_START) + 'px';
+
+  for(let h=8; h<=18; h++){
+    const line = document.createElement('div');
+    line.className = 'hourline';
+    line.style.top = (h*60-DAY_START) + 'px';
+    track.appendChild(line);
+  }
+
+  const now = new Date();
+  const nowMinutes = now.getHours()*60 + now.getMinutes();
+  const todayIdx = getDayIdxMon0(now);
+  const todayName = todayIdx===null ? null : days[todayIdx];
+  const isToday = selectedDay === todayName;
+
+  (schedule[selectedDay]||[]).forEach(cls=>{
+    const startMin = toMinutes(cls.start);
+    const endMin = toMinutes(cls.end);
+    const top = startMin - DAY_START;
+    const height = endMin - startMin;
+    const isCurrent = isToday && nowMinutes >= startMin && nowMinutes < endMin;
+
+    const block = document.createElement('div');
+    block.className = 'block ' + cls.type + (isCurrent ? ' current' : '');
+    block.style.top = top + 'px';
+    block.style.height = height + 'px';
+    block.innerHTML = `
+      <div class="top-row">
+        <span class="code">${cls.code}</span>
+        <span class="tag">${cls.type}</span>
+      </div>
+      <div class="title">${courseTitles[cls.code]}</div>
+      <div class="meta">${cls.start}–${cls.end} · ${cls.venue}</div>
+    `;
+    track.appendChild(block);
+  });
+
+  if(isToday && nowMinutes >= DAY_START && nowMinutes <= DAY_END){
+    const line = document.createElement('div');
+    line.className = 'now-line';
+    line.style.top = (nowMinutes - DAY_START) + 'px';
+    track.appendChild(line);
+  }
+}
+
+function buildFlatClasses(){
+  const flat = [];
+  days.forEach((d, idx)=>{
+    (schedule[d]||[]).forEach(cls=>{
+      flat.push({ day:d, dayIdx: idx, ...cls, startMin: toMinutes(cls.start), endMin: toMinutes(cls.end) });
+    });
+  });
+  return flat;
+}
+
+function updateStatus(){
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('clock').innerHTML =
+    `${hh}:${mm} <span class="date">${now.toLocaleDateString('en-GB',{weekday:'long', day:'numeric', month:'long'})}</span>`;
+
+  const flat = buildFlatClasses();
+  const todayIdx = getDayIdxMon0(now);
+  const curDayIdx = todayIdx===null ? 6 : todayIdx; // Sunday treated as day 6, never matches a class day
+  const curMin = now.getHours()*60 + now.getMinutes();
+  const curAbs = curDayIdx*1440 + curMin;
+
+  let best = null, bestDiff = Infinity, inProgress = false;
+
+  flat.forEach(cls=>{
+    const startAbs = cls.dayIdx*1440 + cls.startMin;
+    const endAbs = cls.dayIdx*1440 + cls.endMin;
+    if(curDayIdx === cls.dayIdx && curAbs >= startAbs && curAbs < endAbs){
+      best = cls; bestDiff = 0; inProgress = true; return;
+    }
+    let diff = startAbs - curAbs;
+    if(diff < 0) diff += 7*1440;
+    if(!inProgress && diff < bestDiff){ bestDiff = diff; best = cls; }
+  });
+
+  const chip = document.getElementById('nextChip');
+  if(best){
+    if(inProgress){
+      const minsLeft = best.dayIdx*1440 + best.endMin - curAbs;
+      chip.querySelector('.label').textContent = 'Now';
+      chip.querySelector('.name').textContent = best.code;
+      chip.querySelector('.countdown').textContent = `ends in ${minsLeft}m`;
+    } else {
+      const sameDay = best.dayIdx === curDayIdx;
+      chip.querySelector('.label').textContent = sameDay ? 'Next' : `Next (${best.day})`;
+      chip.querySelector('.name').textContent = best.code;
+      const d = Math.floor(bestDiff/1440), h = Math.floor((bestDiff%1440)/60), m = bestDiff%60;
+      chip.querySelector('.countdown').textContent = d>0 ? `in ${d}d ${h}h` : (h>0 ? `in ${h}h ${m}m` : `in ${m}m`);
+    }
+  } else {
+    chip.querySelector('.label').textContent = 'Free';
+    chip.querySelector('.name').textContent = 'No classes left';
+    chip.querySelector('.countdown').textContent = '';
+  }
+}
+
+function render(){
+  buildTabs();
+  document.getElementById('dayCaption').textContent = captions[selectedDay] || '';
+  buildRuler();
+  buildTrack();
+  updateStatus();
+}
+
+render();
+setInterval(render, 30000);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
